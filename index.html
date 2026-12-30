@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#18344b"><link rel="manifest" href="manifest.json">
+<title>Maltings SOP Builder</title>
+<style>
+:root{--navy:#18344b;--blue:#28516b;--bg:#f3f6f8;--line:#d9e1e7;--ink:#18232c;--muted:#657582}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:16px system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+header{background:var(--navy);color:white;padding:18px max(16px,calc((100% - 900px)/2));position:sticky;top:0;z-index:2}
+header strong{font-size:19px}header small{display:block;color:#d1e0e9;margin-top:3px}
+main{max-width:900px;margin:18px auto;padding:0 14px 50px}.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:17px;margin:12px 0;box-shadow:0 2px 8px #17354a0a}
+h2{font-size:19px;margin:0 0 13px}h3{font-size:16px;margin:18px 0 8px}
+label{display:block;font-weight:650;font-size:13px;margin:12px 0 5px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #bdc9d2;border-radius:9px;font:inherit;background:white;color:var(--ink)}
+textarea{min-height:95px;resize:vertical}button{border:0;border-radius:9px;padding:12px 15px;background:var(--navy);color:white;font-weight:650;font-size:14px;cursor:pointer}
+button.secondary{background:#e8eef2;color:var(--navy)}button.danger{background:#a63232}button:disabled{opacity:.5}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+.muted{color:var(--muted);font-size:13px}.hidden{display:none!important}.item{border:1px solid var(--line);padding:13px;border-radius:10px;margin:9px 0;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.item b{display:block}.tag{font-size:11px;background:#e8f0f5;color:#28516b;padding:4px 8px;border-radius:20px}
+.photo{width:100%;max-height:220px;object-fit:contain;background:#f2f4f5;border-radius:8px;margin-top:8px}
+.notice{padding:11px;border-radius:9px;background:#fff4d9;color:#694b00;font-size:13px;margin:10px 0}
+.good{background:#e8f5ec;color:#205a32}.step{border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
+@media(min-width:700px){.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}}
+</style>
+</head>
+<body>
+<header><strong>🏭 MALTINGS SOP BUILDER</strong><small>Simple, illustrated operating procedures</small></header>
+<main>
+<section id="setup" class="panel">
+<h2>Connect your cloud workspace</h2>
+<p class="muted">Enter your Supabase project details once on this device. They are kept in this browser only. Use the same project details on your other devices.</p>
+<div class="notice">Do not enter a Supabase service-role key here. Use only the Project URL and anon/public key.</div>
+<label>Supabase project URL</label><input id="sburl" placeholder="https://your-project.supabase.co">
+<label>Supabase anon/public key</label><textarea id="sbkey" placeholder="Paste your anon/public key"></textarea>
+<div class="actions"><button id="connect">Connect workspace</button></div>
+<p id="setupmsg" class="muted"></p>
+</section>
+
+<section id="auth" class="panel hidden">
+<h2>Your account</h2><p class="muted">Create an account or sign in. Your SOPs are private to your account by default.</p>
+<label>Email</label><input id="email" type="email" autocomplete="email">
+<label>Password</label><input id="password" type="password" autocomplete="current-password">
+<div class="actions"><button id="signin">Sign in</button><button id="signup" class="secondary">Create account</button></div>
+<p id="authmsg" class="muted"></p>
+</section>
+
+<section id="workspace" class="hidden">
+<div class="panel">
+<div class="row"><div><h2 style="margin:0">SOP library</h2><span class="muted" id="userlabel"></span></div><button class="secondary" id="signout">Sign out</button></div>
+<div class="actions"><button id="newSop">＋ Create new SOP</button><button class="secondary" id="refresh">Refresh library</button></div>
+<div id="soplist" style="margin-top:12px"></div>
+</div>
+<div id="editor" class="panel hidden">
+<div class="row"><h2 id="editheading">New SOP</h2><button class="secondary" id="closeEditor" style="flex:0 0 auto">Close</button></div>
+<input id="sopid" type="hidden">
+<label>SOP title</label><input id="title" placeholder="e.g. Safe operation of conveyor C104">
+<div class="two">
+<div><label>Category</label><select id="category"><option>Production</option><option>Engineering & Maintenance</option><option>Health & Safety</option><option>Quality</option><option>Site Operations</option></select></div>
+<div><label>Status</label><select id="status"><option>Draft</option><option>Under review</option><option>Approved</option><option>Archived</option></select></div>
+</div>
+<label>Purpose and scope</label><textarea id="purpose" placeholder="What does this procedure cover? Who must follow it?"></textarea>
+<label>Responsibilities</label><textarea id="responsibilities" placeholder="Operator, shift supervisor, engineering, etc."></textarea>
+<label>Safety, hazards and controls</label><textarea id="safety" placeholder="List confirmed hazards, PPE, isolations, permits and controls. Do not guess."></textarea>
+<h3>Step-by-step instructions</h3><p class="muted">Write one clear action per step. Add photographs to the relevant step where possible.</p>
+<div id="steps"></div><button class="secondary" id="addStep">＋ Add step</button>
+<label>Abnormal conditions and escalation</label><textarea id="abnormal" placeholder="What should the operator do if something is wrong? Who must be contacted?"></textarea>
+<label>Completion, handback and records</label><textarea id="completion" placeholder="Checks before handback, records to complete, who to notify."></textarea>
+<h3>Photographs</h3><p class="muted">Select pictures from your phone. Images upload to your private cloud storage when you save.</p>
+<input id="photos" type="file" accept="image/*" multiple>
+<div id="photolist"></div>
+<div class="actions"><button id="save">Save draft / changes</button><button class="secondary" id="export">Export Word-compatible document</button></div>
+<p id="savemsg" class="muted"></p>
+<div class="notice">Safety-critical content must be checked against current site risk assessments, isolation standards and manufacturer instructions, then approved by competent site personnel before use. “Approved” status in this app is a record only, not an electronic authorisation.</div>
+</div>
+</section>
+<footer>Check the current approved revision before use. Uncontrolled when printed.</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+let sb=null, currentUser=null, currentPhotos=[], pendingFiles=[], steps=[];
+const $=id=>document.getElementById(id);
+function msg(id,t){$(id).textContent=t}
+function show(id,on=true){$(id).classList.toggle('hidden',!on)}
+function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function addStep(data={}){const n=steps.length;steps.push(data);renderSteps()}
+function renderSteps(){
+ $('steps').innerHTML=steps.map((s,i)=>`<div class="step"><div class="row"><b>Step ${i+1}</b><button class="danger" data-remove="${i}" style="flex:0 0 auto;padding:7px 10px">Remove</button></div><label>Instruction</label><textarea data-step="${i}" data-field="instruction" placeholder="Start with an action: Isolate…">${escapeHtml(s.instruction||'')}</textarea><label>Expected result / check</label><textarea data-step="${i}" data-field="check" placeholder="What confirms this step is complete?">${escapeHtml(s.check||'')}</textarea></div>`).join('');
+ document.querySelectorAll('[data-step]').forEach(el=>el.addEventListener('input',()=>{steps[+el.dataset.step][el.dataset.field]=el.value}));
+ document.querySelectorAll('[data-remove]').forEach(el=>el.addEventListener('click',()=>{steps.splice(+el.dataset.remove,1);renderSteps()}));
+}
+function renderPhotos(){
+ $('photolist').innerHTML=currentPhotos.map((p,i)=>`<div class="step"><div class="row"><span class="muted">${escapeHtml(p.name||'Photo')}</span><button class="danger" data-premove="${i}" style="flex:0 0 auto;padding:7px 10px">Remove</button></div>${p.url?`<img class="photo" src="${p.url}">`:''}</div>`).join('')+
+ pendingFiles.map((f,i)=>`<p class="muted">New photo: ${escapeHtml(f.name)}</p>`).join('');
+ document.querySelectorAll('[data-premove]').forEach(el=>el.addEventListener('click',()=>{currentPhotos.splice(+el.dataset.premove,1);renderPhotos()}));
+}
+function clearEditor(){
+ $('sopid').value='';['title','purpose','responsibilities','safety','abnormal','completion'].forEach(x=>$(x).value='');
+ $('category').value='Production';$('status').value='Draft';steps=[];currentPhotos=[];pendingFiles=[];$('photos').value='';renderSteps();renderPhotos();msg('savemsg','');
+}
+function openNew(){clearEditor();$('editheading').textContent='Create new SOP';show('editor');window.scrollTo(0,$('editor').offsetTop)}
+async function loadLibrary(){
+ const {data,error}=await sb.from('sops').select('id,title,category,status,updated_at').order('updated_at',{ascending:false});
+ if(error){msg('savemsg',error.message);return}
+ $('soplist').innerHTML=data.length?data.map(x=>`<div class="item"><div><b>${escapeHtml(x.title||'Untitled SOP')}</b><span class="muted">${escapeHtml(x.category)} · ${escapeHtml(x.status)}</span></div><button data-open="${x.id}" class="secondary" style="flex:0 0 auto">Open</button></div>`).join():'<p class="muted">No SOPs saved yet. Create your first procedure.</p>';
+ document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>openExisting(b.dataset.open)));
+}
+async function openExisting(id){
+ const {data,error}=await sb.from('sops').select('*').eq('id',id).single();if(error){alert(error.message);return}
+ clearEditor();$('sopid').value=data.id;$('editheading').textContent='Edit SOP';
+ $('title').value=data.title||'';$('category').value=data.category||'Production';$('status').value=data.status||'Draft';
+ $('purpose').value=data.purpose||'';$('responsibilities').value=data.responsibilities||'';$('safety').value=data.safety||'';
+ $('abnormal').value=data.abnormal||'';$('completion').value=data.completion||'';steps=data.steps||[];
+ currentPhotos=[];
+ for(const p of (data.photos||[])){const {data:u}=await sb.storage.from('sop-photos').createSignedUrl(p.path,3600);currentPhotos.push({...p,url:u?.signedUrl||''})}
+ renderSteps();renderPhotos();show('editor');window.scrollTo(0,$('editor').offsetTop);
+}
+async function saveSop(){
+ msg('savemsg','Saving…');
+ let id=$('sopid').value;
+ if(!id){const {data,error}=await sb.from('sops').insert({user_id:currentUser.id,title:$('title').value||'Untitled SOP',category:$('category').value,status:$('status').value}).select('id').single();if(error){msg('savemsg',error.message);return}id=data.id;$('sopid').value=id}
+ for(const f of pendingFiles){
+  const path=`${currentUser.id}/${id}/${Date.now()}-${f.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;
+  const {error}=await sb.storage.from('sop-photos').upload(path,f,{upsert:false,contentType:f.type});
+  if(error){msg('savemsg','Photo upload failed: '+error.message);return}
+  currentPhotos.push({name:f.name,path});
+ }
+ pendingFiles=[];
+ const payload={title:$('title').value,category:$('category').value,status:$('status').value,purpose:$('purpose').value,responsibilities:$('responsibilities').value,safety:$('safety').value,steps,abnormal:$('abnormal').value,completion:$('completion').value,photos:currentPhotos.map(({name,path})=>({name,path})),updated_at:new Date().toISOString()};
+ const {error}=await sb.from('sops').update(payload).eq('id',id).eq('user_id',currentUser.id);
+ if(error){msg('savemsg',error.message);return}
+ msg('savemsg','Saved to your cloud workspace.');await loadLibrary();renderPhotos();
+}
+async function fileAsDataUrl(path){
+ const {data,error}=await sb.storage.from('sop-photos').download(path);if(error)return '';
+ return await new Promise(resolve=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>resolve('');r.readAsDataURL(data)});
+}
+async function exportWord(){
+ const title=$('title').value||'Operating Procedure';msg('savemsg','Preparing Word document…');
+ let pics='';for(const p of currentPhotos){const src=p.path?await fileAsDataUrl(p.path):'';if(src)pics+=`<p><img style="max-width:650px;max-height:420px" src="${src}"><br>${escapeHtml(p.name)}</p>`}
+ const stepHtml=steps.map((s,i)=>`<h3>Step ${i+1}</h3><p>${escapeHtml(s.instruction||'')}</p><p><b>Check:</b> ${escapeHtml(s.check||'')}</p>`).join('');
+ const section=(h,t)=>`<h2>${h}</h2><p>${escapeHtml(t||'').replace(/\n/g,'<br>')}</p>`;
+ const doc=`<!doctype html><html><head><meta charset="utf-8"><style>body{font:11pt Arial;color:#222}h1{color:#18344b}h2{color:#28516b;border-bottom:1px solid #aaa;padding-bottom:4px}table{border-collapse:collapse;width:100%}td{border:1px solid #aaa;padding:7px}</style></head><body><h1>STANDARD OPERATING PROCEDURE</h1><h2>${escapeHtml(title)}</h2><table><tr><td><b>Category</b></td><td>${escapeHtml($('category').value)}</td><td><b>Status</b></td><td>${escapeHtml($('status').value)}</td></tr><tr><td><b>Document number</b></td><td>[Assign locally]</td><td><b>Revision</b></td><td>[00]</td></tr></table>${section('1. Purpose and scope',$('purpose').value)}${section('2. Responsibilities',$('responsibilities').value)}${section('3. Safety, hazards and controls',$('safety').value)}<h2>4. Step-by-step instructions</h2>${stepHtml}<h2>5. Photographs</h2>${pics}${section('6. Abnormal conditions and escalation',$('abnormal').value)}${section('7. Completion, handback and records',$('completion').value)}<h2>8. Approval</h2><table><tr><td>Prepared by / date</td><td>Checked by / date</td><td>Approved by / date</td></tr><tr><td style="height:45px"></td><td></td><td></td></tr></table><p><i>Draft generated using Maltings SOP Builder. Verify technical content and approve before issue. Check current revision before use.</i></p></body></html>`;
+ const blob=new Blob(['\ufeff',doc],{type:'application/msword'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=title.replace(/[^a-z0-9_-]/gi,'_')+'.doc';a.click();URL.revokeObjectURL(a.href);msg('savemsg','Word-compatible document exported. Open it in Microsoft Word and save as .docx if required.');
+}
+$('connect').onclick=()=>{const url=$('sburl').value.trim(),key=$('sbkey').value.trim();if(!url||!key){msg('setupmsg','Enter both project details.');return}localStorage.setItem('sop_sb_url',url);localStorage.setItem('sop_sb_key',key);init(url,key)};
+function init(url,key){try{sb=window.supabase.createClient(url,key);show('setup',false);show('auth');msg('setupmsg','Connected.')}catch(e){show('setup');msg('setupmsg',e.message)}}
+$('signin').onclick=async()=>{const {data,error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error)msg('authmsg',error.message);else enter(data.user)};
+$('signup').onclick=async()=>{const {data,error}=await sb.auth.signUp({email:$('email').value,password:$('password').value});if(error)msg('authmsg',error.message);else msg('authmsg','Account created. If email confirmation is enabled, confirm your email then sign in.')};
+function enter(user){currentUser=user;show('auth',false);show('workspace');$('userlabel').textContent=user.email;loadLibrary()}
+$('signout').onclick=async()=>{await sb.auth.signOut();currentUser=null;show('workspace',false);show('auth')};
+$('newSop').onclick=openNew;$('closeEditor').onclick=()=>show('editor',false);$('refresh').onclick=loadLibrary;
+$('addStep').onclick=()=>addStep();$('save').onclick=saveSop;$('export').onclick=exportWord;
+$('photos').onchange=e=>{pendingFiles.push(...Array.from(e.target.files));renderPhotos();e.target.value=''};
+(async()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});const u=localStorage.getItem('sop_sb_url'),k=localStorage.getItem('sop_sb_key');if(u&&k){$('sburl').value=u;$('sbkey').value=k;init(u,k);const {data}=await sb.auth.getSession();if(data.session)enter(data.session.user)}})();
+</script>
+</body></html>
